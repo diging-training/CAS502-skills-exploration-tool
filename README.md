@@ -1,45 +1,95 @@
-# Skills Exploration Tools
+# Skills Exploration Tool with Community Detection
 
-This is a starter repository for projects in the CAS502 class in the School of Complex Adaptive Systems at Arizona State University. If you choose to use the code in this repository for your project, please clone it into your own account and work with your clone.
+## Description
+This project enhances the CAS502 Skills Exploration Tool starter project by adding community detection to identify natural clusters of skills in the labor market data. The starter tool creates a weighted network graph from O*NET occupational skills data and allows users to query which skills are most often used together, but users don’t gain a higher-level understanding of whether those skills form a coherent “community” or how their chosen skills fit into the landscape when organized into these communities. Our enhancement uses NetworkX's built-in Louvain community detection algorithm to reveal emergent skill groupings (e.g., management skills, technical skills, creative skills forming distinct clusters) rather than isolated pairwise connections. This adds approximately 20-40 lines of new code while demonstrating complex systems concepts.
 
-## What the code does
+## Project Team
+Logan Emerson (@logemerson)
+George Estrada (@OrionDS2026)
 
-This script will read the skills in `data/Skills.xlsx` (which is pretty much a list of types of jobs and what skills each job requires) and create a weighted graph from it. Each skill is identified by an "Element ID" of the form `Number.Letter.Number.letter` (e.g. `2.A.1.a`). The script will create a node for each skill id and if two skills are used in the same job type, the nodes will be connected. The more often two skills are used together for a job type, the greater the weight on the edge between those two nodes. The resulting network looks something like that (darker and thicker edges have more weight):
-![Network Image](img/networkjpg.jpg)
+## Features
 
-After creating the network, the script will ask the user for a skill id and then print the first 10 skills most often used with the entered skill and 5 job types in which both skills are used, e.g.
+### Community Detection
+The project implements three core functions for analyzing skill communities:
 
-```
-Often used skills with "Active Learning (2.A.2.b)":
-"Active Listening (2.A.1.b)" e.g. as Judges, Magistrate Judges, and Magistrates (5.0), Marriage and Family Therapists (4.88), Child, Family, and School Social Workers (4.88), Editors (4.88), Historians (4.75)
-...
-```
+1. **`community_detection(skills_graph, resolution=1.0)`**
+   - Applies the Louvain algorithm to detect natural skill clusters
+   - Returns a dictionary mapping skill IDs to community IDs
+   - Configurable resolution parameter controls cluster granularity
 
-## Set up
+2. **`get_skills_by_community(skill_to_community_map, skills_graph)`**
+   - Organizes skills by their detected communities
+   - Returns human-readable skill labels grouped by community ID
+   - Enables queries like "show all skills in community 0"
 
-To set up the project, clone the repository. You need the following packages installed:
+3. **`visualize_communities(skills_graph, skill_to_community_map, output_file)`**
+   - Generates network visualizations with nodes colored by community
+   - Uses spring layout to visually separate skill clusters
+   - Labels the most connected skills in each community
+   - Outputs high-resolution PNG images (300 dpi)
+
+### Typical Results
+Analysis of the O*NET skills data typically reveals 2 major communities:
+- **Community 0 (Cognitive/Communication):** Active Listening, Speaking, Reading Comprehension, Writing, Mathematics
+- **Community 1 (Technical/Operational):** Equipment Selection, Operations Monitoring, Equipment Maintenance, Operation and Control, Troubleshooting
+
+This clustering validates the skill polarization patterns identified in published research (Alabdulkareem et al., 2018).
+
+## Installation
+
+### Requirements
+- Python 3.9+
 - pandas
-- openpyxl
 - networkx
 - matplotlib
+- openpyxl
 
-## How to run the code
+### Setup
+```bash
+# Clone the repository
+git clone https://github.com/logemerson/CAS502-skills-exploration-communities.git
+cd CAS502-skills-exploration-communities
 
-To execute the tool, simply run `python skills.py`. It will run for a few moments and then ask you for a skill code. You can find the codes for each skill in the file `skills-list.csv` (e.g. `2.A.1.a` for "Reading Comprehension"). Once entered, the program will present you with a list of 10 skills are that are most often used in combination with the entered skill and the top five professions in which a skill is important for.
+# Install dependencies
+pip install pandas networkx matplotlib openpyxl
+```
 
-## Repository content
+## Usage
 
-The following files are part of this repository:
+### Basic Usage
+```python
+from skills import build_skills_graph, community_detection, get_skills_by_community, visualize_communities
 
-- `skills.py`  
-The code for this program.
-- `skills-list.csv`  
-CSV file with a list of skills and their codes.
-- `data`  
-This folder contains a number of data files. The files have been downloaded from [O*NET Resource Center](https://www.onetcenter.org/database.html), version 29.1 ([license](https://creativecommons.org/licenses/by/4.0/)). The file currently used in the code is `Skills.xlsx`. Additionally, there are two files in this folder:
-  - `Occupation Data.xlsx`: Descriptions for each occupation.
-  - `TechnologySkills.xlsx`: A list of technological skills for each occupation.
+# Build the skills network from O*NET data
+graph = build_skills_graph('data/Skills.xlsx')
 
-## Notes
+# Detect communities
+communities_map = community_detection(graph)
 
-This repository is intentially left pretty barebone, so you can use it for all the assignments in CAS502.
+# Organize skills by community
+communities = get_skills_by_community(communities_map, graph)
+
+# Print skills in each community
+for community_id, skills in communities.items():
+    print(f"\nCommunity {community_id}:")
+    for skill_id, skill_name in skills[:5]:  # Show first 5
+        print(f"  - {skill_name} ({skill_id})")
+
+# Generate visualization
+visualize_communities(graph, communities_map, 'output.png')
+```
+
+### Running Tests
+```bash
+python -m unittest test_skills.py -v
+```
+
+All 13 unit tests should pass, covering graph construction, community detection, and visualization functions.
+
+## Technical Documentation
+
+For detailed architecture documentation, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## References
+
+Alabdulkareem, A., Frank, M. R., Sun, L., AlShebli, B., Hidalgo, C., & Rahwan, I. (2018). Unpacking the polarization of workplace skills. *Science Advances*, 4(7), eaao6030. https://doi.org/10.1126/sciadv.aao6030
